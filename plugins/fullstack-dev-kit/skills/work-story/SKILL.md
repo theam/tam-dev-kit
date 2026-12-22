@@ -96,6 +96,7 @@ non-blocking ones, and any item it deferred, for step 8.
 - A replay run behaves as `--no-record-decisions`: no `knowledge-base` read, no write, and no
   first-use question. Today's decisions may cite this very ticket, and the worktree is thrown
   away.
+- It records no video: the Evidence line is `Evidence: Video not offered (replay run)`.
 - Work only in that worktree: absolute paths on every command and edit, and confirm
   `git rev-parse --show-toplevel` is the worktree before the first write.
 - Every diff-based gate (`pr-review`, the security pass, `coverage-check`) diffs against the base
