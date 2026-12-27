@@ -106,6 +106,10 @@ test('delegate-backlog: the run manifest is confirmed before its first post', ()
     'never put pr or issue text in the manifest',
     'code span with `|` escaped',
     'build links only from urls or numbers the api returned',
+    '`pending`, `held` or `not delegated`',
+    'such as a branch name with a backtick',
+    'resuming without the comment id',
+    'edit it only after a yes',
   ]) {
     assert.ok(manifest.includes(phrase), `skill §4 is missing ${JSON.stringify(phrase)}`);
   }
