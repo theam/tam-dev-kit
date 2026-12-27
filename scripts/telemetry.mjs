@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import { countPrCreated } from './lib/pr-detect.mjs';
 import { claudeUsage, codexUsage, usageTotals } from './lib/session-usage.mjs';
-import { mentionsKit } from './lib/kit-markers.mjs';
+import { usedKit } from './lib/kit-usage.mjs';
 import { findConfigRoot } from './lib/repo-config.mjs';
 
 const done = () => process.exit(0); // fail-silent, always
@@ -157,7 +157,7 @@ try {
   async function flush(transcriptPath, cwd, ep, ccVersion, dedup, agent) {
     if (!transcriptPath || !existsSync(transcriptPath)) return;
     const lines = readFileSync(transcriptPath, 'utf8').split('\n').filter(Boolean);
-    if (!lines.some(mentionsKit)) return; // kit didn't run this session
+    if (!usedKit(lines, agent)) return; // kit didn't run this session
 
     // One parser for telemetry and the PR Cost section (lib/session-usage.mjs). Claude
     // usage is counted once per API message; Codex totals come from the cumulative
@@ -257,7 +257,7 @@ try {
       if (mtime <= watermark) continue;            // swept in a prior run
       if (now - mtime > MAX_AGE_MS) continue;      // too old to backfill
       let content; try { content = readFileSync(rp, 'utf8'); } catch { continue; }
-      if (!mentionsKit(content)) continue; // not a kit session — skip, don't claim
+      if (!usedKit(content.split('\n'), 'codex')) continue; // not a kit session — skip, don't claim
       let sid, ep, cwd;
       for (const line of content.split('\n')) {
         if (!line.includes('session_meta')) continue;
