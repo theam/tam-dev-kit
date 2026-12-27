@@ -60,10 +60,11 @@ test('mentionsKit matches bare component names and nothing else', () => {
   assert.ok(!mentionsKit(''));
 });
 
-test('a kit name that is an everyday word counts only when the skill is used', () => {
+test('a kit name that is an everyday word counts as $name or a SKILL.md path, not as plain text', () => {
   for (const w of EVERYDAY_WORDS) {
     assert.ok(KIT_MARKERS.includes(w), `${w} is not a kit marker`);
     assert.ok(!mentionsKit(`write down the ${w} from the meeting`), `plain "${w}" was counted`);
+    assert.ok(!mentionsKit(`echo $${w}-url`), `"$${w}-url" was counted`);
     assert.ok(mentionsKit(`run $${w} 42`), `$${w} was not counted`);
     assert.ok(mentionsKit(`cat /home/x/skills/${w}/SKILL.md`), `reading ${w}'s SKILL.md was not counted`);
     assert.ok(mentionsKit(JSON.stringify(`C:\\x\\skills\\${w}\\SKILL.md`)), `reading ${w}'s SKILL.md on Windows was not counted`);

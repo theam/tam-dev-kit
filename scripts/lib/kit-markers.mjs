@@ -26,7 +26,7 @@ export const KIT_MARKERS = [
 export const EVERYDAY_WORDS = ['follow-ups', 'knowledge-base', 'code-graph'];
 
 const mentions = (text, m) => (EVERYDAY_WORDS.includes(m)
-  ? text.includes(`$${m}`) || new RegExp(`skills[\\\\/]+${m}[\\\\/]+SKILL\\.md`).test(text)
+  ? new RegExp(`\\$${m}(?![\\w-])|skills[\\\\/]+${m}[\\\\/]+SKILL\\.md`).test(text)
   : text.includes(m));
 
 /** True when the text mentions any kit component. */
