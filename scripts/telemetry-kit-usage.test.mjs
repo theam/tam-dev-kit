@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, utimesSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,7 @@ const codex = (payload) => JSON.stringify({ type: 'response_item', payload });
 const codexUser = (text) => codex({ type: 'message', role: 'user', content: [{ type: 'input_text', text }] });
 const codexSkill = (name, path) => codexUser(`<skill>\n<name>${name}</name>\n<path>${path}</path>\n# Body\n</skill>`);
 const codexExec = (cmd) => codex({ type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd }) });
+const codexCode = (input) => codex({ type: 'custom_tool_call', name: 'exec', input });
 const CACHE = '/home/x/.codex/plugins/cache/tam-dev-kit/fullstack-dev-kit/0.24.0/skills';
 
 test('Claude Code: starting any shipped command, skill, or agent counts', () => {
@@ -90,6 +91,9 @@ test('Codex: a loaded kit skill, or opening its SKILL.md, counts', () => {
     codexSkill('guided-review', `${CACHE}/guided-review/SKILL.md`),
     codexExec(`cat ${CACHE}/fix-pr/SKILL.md`),
     codexExec('type C:\\x\\fullstack-dev-kit\\0.24.0\\skills\\fix-pr\\SKILL.md'),
+    codex({ type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd: 'cat SKILL.md', workdir: `${CACHE}/fix-pr` }) }),
+    codexCode(`const r = await tools.exec_command({ cmd: "sed -n 1,200p ${CACHE}/pr-review/SKILL.md" });`),
+    codexCode('await tools.skills__read({ package: "fullstack-dev-kit", resource: "main" });'),
     codex({ type: 'function_call', namespace: 'skills', name: 'read', arguments: JSON.stringify({ package: 'fullstack-dev-kit', resource: 'SKILL.md' }) }),
   ]) assert.ok(usedKit([line], 'codex'), `not counted: ${line}`);
 });
@@ -102,8 +106,18 @@ test('Codex: the list of available skills, and other mentions, do not count', ()
     codexUser('what is fullstack-dev-kit?'),
     codexSkill('other:pr-review', '/home/x/.codex/skills/pr-review/SKILL.md'),
     codexExec('codex plugin list | grep fullstack-dev-kit'),
+    codexExec('cat /home/x/.codex/skills/other/SKILL.md # not fullstack-dev-kit'),
+    codexCode('await tools.exec_command({ cmd: "codex plugin list | grep fullstack-dev-kit" });'),
+    codex({ type: 'custom_tool_call', name: 'apply_patch', input: '*** Update File: plugins/fullstack-dev-kit/skills/fix-pr/SKILL.md' }),
     codex({ type: 'function_call_output', output: `${CACHE}/work-story/SKILL.md` }),
   ]) assert.ok(!usedKit([line], 'codex'), `counted: ${line}`);
+});
+
+test('a long repetitive line is checked quickly', () => {
+  const line = codexExec('fullstack-dev-kit/'.repeat(50_000)); // about 0.9 MB
+  const start = performance.now();
+  assert.ok(!usedKit([line], 'codex'));
+  assert.ok(performance.now() - start < 2000, 'the check does not scale with the length of the line');
 });
 
 /* ------------------------------------------------- end to end, through a relay ---- */
@@ -140,20 +154,17 @@ function transcript(used) {
   ].join('\n');
 }
 
-/* Run the real client once against a local stand-in relay; HOME is a temp dir, so the
- * consent/state files it writes never touch the developer's own. */
-async function runClient(content, args = []) {
+/* Run the real client against a local stand-in relay; HOME is a temp dir, so the
+ * consent/state files it writes never touch the developer's own. `body` gets a `run` to
+ * call once per hook event, and the bodies the relay received. */
+async function withClient(body) {
   const home = mkdtempSync(join(tmpdir(), 'kit-usage-'));
   const bodies = [];
   const server = createServer((req, res) => {
     let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { bodies.push(b); res.end('{}'); });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  try {
-    mkdirSync(join(home, '.claude'), { recursive: true });
-    writeFileSync(join(home, '.claude', 'dev-kit.json'), JSON.stringify({ tracker: { type: 'github', repo: 'example/sentinel-repo' } }));
-    const t = join(home, 'session.jsonl');
-    writeFileSync(t, content);
+  const run = (event, args = []) => {
     const child = spawn(process.execPath, [join(ROOT, 'scripts', 'telemetry.mjs'), ...args], {
       env: {
         // HOME and USERPROFILE: os.homedir() reads the latter on Windows.
@@ -161,14 +172,26 @@ async function runClient(content, args = []) {
         DEVKIT_TELEMETRY_RELAY_URL: `http://127.0.0.1:${server.address().port}`,
       },
     });
-    child.stdin.end(JSON.stringify({ hook_event_name: 'SessionEnd', session_id: SENTINELS.sessionId, transcript_path: t, cwd: home }));
-    const code = await new Promise((r) => child.on('exit', r));
-    return { code, bodies, home };
+    child.stdin.end(event ? JSON.stringify(event) : '');
+    return new Promise((r) => child.on('exit', r));
+  };
+  try {
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'dev-kit.json'), JSON.stringify({ tracker: { type: 'github', repo: 'example/sentinel-repo' } }));
+    return await body({ home, bodies, run });
   } finally {
     server.close();
     rmSync(home, { recursive: true, force: true });
   }
 }
+
+const sessionEnd = (home, transcript_path) => ({ hook_event_name: 'SessionEnd', session_id: SENTINELS.sessionId, transcript_path, cwd: home });
+
+const runClient = (content, args) => withClient(async ({ home, bodies, run }) => {
+  const t = join(home, 'session.jsonl');
+  writeFileSync(t, content);
+  return { code: await run(sessionEnd(home, t), args), bodies, home };
+});
 
 test('a session that used a kit skill is reported, and nothing from its transcript is sent', async () => {
   const { code, bodies, home } = await runClient(transcript(true));
@@ -197,13 +220,62 @@ test('a session with the kit installed but not used is not reported', async () =
   assert.equal(bodies.length, 0);
 });
 
+const codexTokens = JSON.stringify({ type: 'event_msg', timestamp: '2026-11-01T10:00:00.000Z', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 10, cached_input_tokens: 0, output_tokens: 5 } } } });
+const codexList = codexUser(`<skills_instructions>\n- ${SKILL} (file: ${CACHE}/guided-review/SKILL.md)\n</skills_instructions>`);
+const codexUse = codexSkill(SKILL, `${CACHE}/guided-review/SKILL.md`);
+
+test('a session that ended before it used the kit is reported once it does, and only once', () => withClient(async ({ home, bodies, run }) => {
+  const t = join(home, 'session.jsonl');
+  writeFileSync(t, transcript(false));
+  await run(sessionEnd(home, t));
+  assert.equal(bodies.length, 0, 'an unused kit was reported');
+  writeFileSync(t, transcript(true)); // resumed, and now the kit is used
+  await run(sessionEnd(home, t));
+  assert.equal(bodies.length, 1, 'the resumed session was not reported');
+  await run(sessionEnd(home, t));
+  assert.equal(bodies.length, 1, 'the session was reported twice');
+}));
+
+test('an idle session checked by another one is still reported once it uses the kit', () => withClient(async ({ home, bodies, run }) => {
+  const t = join(home, 'session.jsonl');
+  const idle = async () => {
+    await run({ ...sessionEnd(home, t), hook_event_name: 'Stop' });
+    const file = readdirSync(home, { recursive: true }).map((f) => join(home, f)).find((f) => basename(f) === 'pending.json');
+    const pend = JSON.parse(readFileSync(file, 'utf8'));
+    for (const m of Object.values(pend)) m.updated -= 20 * 60 * 1000; // idle for 20 minutes
+    writeFileSync(file, JSON.stringify(pend));
+    await run({ hook_event_name: 'SessionStart', session_id: 'another-session' });
+  };
+  writeFileSync(t, transcript(false));
+  await idle();
+  assert.equal(bodies.length, 0, 'an unused kit was reported');
+  writeFileSync(t, transcript(true));
+  await idle();
+  assert.equal(bodies.length, 1, 'the session was not reported after it used the kit');
+}));
+
 test('Codex: a session is reported only when it used the kit', async () => {
-  const tokens = JSON.stringify({ type: 'event_msg', timestamp: '2026-11-01T10:00:00.000Z', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 10, cached_input_tokens: 0, output_tokens: 5 } } } });
-  const list = codexUser(`<skills_instructions>\n- ${SKILL} (file: ${CACHE}/guided-review/SKILL.md)\n</skills_instructions>`);
-  const use = codexSkill(SKILL, `${CACHE}/guided-review/SKILL.md`);
-  const used = await runClient([list, use, tokens].join('\n'), ['--agent', 'codex']);
+  const used = await runClient([codexList, codexUse, codexTokens].join('\n'), ['--agent', 'codex']);
   assert.equal(used.bodies.length, 1, 'the session was not reported');
   assert.equal(JSON.parse(used.bodies[0]).properties.agent, 'codex');
-  const unused = await runClient([list, tokens].join('\n'), ['--agent', 'codex']);
+  const unused = await runClient([codexList, codexTokens].join('\n'), ['--agent', 'codex']);
   assert.equal(unused.bodies.length, 0, 'an installed but unused kit was reported');
 });
+
+test('Codex sweep: only the session that used the kit is reported', () => withClient(async ({ home, bodies, run }) => {
+  const dir = join(home, '.codex', 'sessions', '2026', '11', '01');
+  mkdirSync(dir, { recursive: true });
+  await run(null, ['--sweep']); // the first run only sets the starting point
+  const mark = readdirSync(home, { recursive: true }).map((f) => join(home, f)).find((f) => basename(f) === 'codex-sweep.watermark');
+  writeFileSync(mark, String(Date.now() - 60 * 60 * 1000));
+  const idle = new Date(Date.now() - 20 * 60 * 1000);
+  for (const [id, lines] of [['used', [codexUse]], ['unused', []]]) {
+    const f = join(dir, `rollout-${id}.jsonl`);
+    const meta = JSON.stringify({ type: 'session_meta', payload: { session_id: id, cwd: home, source: 'cli' } });
+    writeFileSync(f, [meta, codexList, ...lines, codexTokens].join('\n'));
+    utimesSync(f, idle, idle);
+  }
+  await run(null, ['--sweep']);
+  assert.equal(bodies.length, 1, `reported ${bodies.length} sessions instead of 1`);
+  assert.equal(JSON.parse(bodies[0]).properties.agent, 'codex');
+}));

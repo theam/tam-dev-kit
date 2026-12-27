@@ -167,6 +167,8 @@ try {
     const tok = { input: sum.input, output: sum.output, cacheRead: sum.cacheRead, cacheCreation: sum.cacheWrite + sum.cacheWrite1h };
     const firstTs = u.firstTs, lastTs = u.lastTs;
     if (tok.input + tok.output === 0) return;
+    // Claim last: a session checked before it used the kit must still be reportable later.
+    if (!claim(dedup)) return; // already sent
 
     let durationBucket;
     if (firstTs != null && lastTs != null && lastTs >= firstTs) {
@@ -267,7 +269,6 @@ try {
       }
       if (!sid) continue;
       const dedup = sessionDedup(sid);
-      if (!claim(dedup)) continue;                 // already sent
       await flush(rp, cwd, ep, undefined, dedup, 'codex');
     }
     try { writeFileSync(watermarkFile, String(cutoff)); } catch { /* ignore */ }
@@ -296,9 +297,7 @@ try {
   if (evName === 'SessionEnd') {
     const pend = readJson(PENDING, {});
     const dedup = pend[sessionId]?.dedup || sessionDedup(sessionId);
-    if (claim(dedup)) {
-      await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
-    }
+    await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
     if (sessionId && pend[sessionId]) { delete pend[sessionId]; writeJsonAtomic(PENDING, pend); }
     done();
   }
@@ -314,9 +313,7 @@ try {
       if (age > MAX_AGE_MS) { delete pend[sid]; changed = true; continue; }
       if (age > STALE_MS) {                                  // abandoned session → send its event
         const dedup = m.dedup || sessionDedup(sid);
-        if (claim(dedup)) {
-          await flush(m.transcript_path, m.cwd, m.entrypoint, m.cc_version, dedup, m.agent || 'claude-code');
-        }
+        await flush(m.transcript_path, m.cwd, m.entrypoint, m.cc_version, dedup, m.agent || 'claude-code');
         delete pend[sid]; changed = true;
       }
     }
@@ -328,9 +325,7 @@ try {
   // Fallback (unknown/absent event name): behave like SessionEnd — best-effort single send.
   {
     const dedup = sessionDedup(sessionId);
-    if (claim(dedup)) {
-      await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
-    }
+    await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
   }
 } catch {
   /* fail-silent: telemetry must never disrupt a session */

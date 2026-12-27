@@ -20,18 +20,26 @@ const claudeStart = (o) => blocks(o?.message?.content).some((b) => (b?.type === 
   ? (b.name === 'Skill' && isKit(b.input?.skill)) || isKit(b.input?.subagent_type)
   : o.type === 'user' && b?.type === 'text' && isKit(String(b.text).match(COMMAND)?.[1])));
 
-// Codex: the skill it loads into the conversation, or a call that opens a kit SKILL.md.
+// Codex: the skill it loads into the conversation, or a tool call that opens a kit SKILL.md
+// (how the model starts a skill by itself). Newer models make those calls from the code they
+// pass to `exec`. A command that only names a kit SKILL.md looks the same, so it counts too.
 const CODEX_SKILL = /^\s*<skill>\s*<name>([^<]*)<\/name>\s*<path>([^<]*)<\/path>/;
-const KIT_SKILL_FILE = /fullstack-dev-kit[\\/][^"'\s]*SKILL\.md/;
+const KIT_FOLDER = /fullstack-dev-kit[\\/]/;
+const SKILLS_READ = /\bskills(?:__|\.)read\b/;
+const opensKitSkill = (text) => text.includes('SKILL.md') && KIT_FOLDER.test(text);
 const codexStart = (o) => {
   const p = o?.payload;
   if (p?.type === 'function_call') {
     const args = String(p.arguments);
-    return KIT_SKILL_FILE.test(args) || (p.namespace === 'skills' && p.name === 'read' && args.includes(PLUGIN));
+    return opensKitSkill(args) || (p.namespace === 'skills' && p.name === 'read' && args.includes(PLUGIN));
+  }
+  if (p?.type === 'custom_tool_call') { // not apply_patch: editing a skill is not using it
+    const code = String(p.input);
+    return p.name === 'exec' && (opensKitSkill(code) || (SKILLS_READ.test(code) && code.includes(PLUGIN)));
   }
   return p?.type === 'message' && p.role === 'user' && blocks(p.content).some((b) => {
-    const [, name, path] = String(b?.text).match(CODEX_SKILL) || [];
-    return isKit(name) || KIT_SKILL_FILE.test(path);
+    const [, name, path = ''] = String(b?.text).match(CODEX_SKILL) || [];
+    return isKit(name) || opensKitSkill(path);
   });
 };
 
