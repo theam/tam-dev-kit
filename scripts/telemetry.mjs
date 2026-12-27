@@ -34,6 +34,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { countPrCreated } from './lib/pr-detect.mjs';
 import { claudeUsage, codexUsage, usageTotals } from './lib/session-usage.mjs';
 import { mentionsKit } from './lib/kit-markers.mjs';
+import { findConfigRoot } from './lib/repo-config.mjs';
 
 const done = () => process.exit(0); // fail-silent, always
 
@@ -175,7 +176,10 @@ try {
 
     let trackerType, org;
     try {
-      const c = JSON.parse(readFileSync(join(cwd || '.', '.claude', 'dev-kit.json'), 'utf8'));
+      // The session's cwd follows `cd`, so it can be a subfolder. Walk up without git: the
+      // SessionEnd hook has little time. No cwd → don't climb from an unrelated folder.
+      const configRoot = (cwd && findConfigRoot(cwd)) || cwd || '.';
+      const c = JSON.parse(readFileSync(join(configRoot, '.claude', 'dev-kit.json'), 'utf8'));
       trackerType = c?.tracker?.type;
       const o = c?.telemetry?.org;
       if (typeof o === 'string' && o.trim()) org = o.trim().slice(0, 64);

@@ -17,7 +17,7 @@ export const KIT_MARKERS = [
   'fix-pr', 'create-pr', 'security-reviewer', 'figma-fetch', 'dev-kit-setup',
   'guided-review', 'knowledge-base', 'follow-ups',
   'plan-backlog', 'backlog-planner', 'plan-definition', 'plan-definer',
-  'delegate-backlog', 'backlog-delegator',
+  'delegate-backlog', 'backlog-delegator', 'replay-story', 'code-graph',
 ];
 
 /** True when the text mentions any kit component. */
