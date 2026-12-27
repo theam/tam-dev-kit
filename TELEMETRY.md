@@ -8,7 +8,7 @@ tam-dev-kit can share **anonymous, opt-in** usage telemetry so The Agile Monkeys
 - **Anonymous.** Identified only by a random `install_id`. No account, email, org-instance, or repo is attached.
 - **Counts only.** How *many* tokens a session used, and *how many* PRs it opened — never *what* was in them.
 - **No key in the client, no direct PostHog call.** Clients POST to a relay that re-enforces the contract and strips your IP before forwarding.
-- **Honest attribution.** Only sessions where a kit command/agent actually ran are reported. A session counts when its transcript mentions the name of a kit skill, agent, or command ([`scripts/lib/kit-markers.mjs`](./scripts/lib/kit-markers.mjs); a test keeps the list complete). That match only decides *whether* the session is reported — nothing from the transcript is sent.
+- **Honest attribution.** Only sessions where a kit command/agent actually ran are reported. A session counts when its transcript mentions the name of a kit skill, agent, or command ([`scripts/lib/kit-markers.mjs`](./scripts/lib/kit-markers.mjs); a test keeps the list complete). Names that are also everyday words, such as `follow-ups`, count only when the skill itself is used. That match only decides *whether* the session is reported — nothing from the transcript is sent.
 - **Auditable.** Client: [`scripts/telemetry.mjs`](./scripts/telemetry.mjs). Contract: [`telemetry/contract.v1.json`](./telemetry/contract.v1.json). Relay: [`packages/telemetry-relay/`](./packages/telemetry-relay/). The kit's other session hook, [`scripts/migration-hint.mjs`](./scripts/migration-hint.mjs), is not telemetry: it reads local files to show a message about the kit's new name, and sends and stores nothing.
 
 ## How to enable / disable it

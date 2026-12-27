@@ -13,7 +13,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { join, dirname, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { KIT_MARKERS, mentionsKit } from './lib/kit-markers.mjs';
+import { EVERYDAY_WORDS, KIT_MARKERS, mentionsKit } from './lib/kit-markers.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -58,6 +58,16 @@ test('mentionsKit matches bare component names and nothing else', () => {
   assert.ok(mentionsKit('/fullstack-dev-kit:work-story 7'));
   assert.ok(!mentionsKit('refactor the payment module and run the tests'));
   assert.ok(!mentionsKit(''));
+});
+
+test('a kit name that is an everyday word counts only when the skill is used', () => {
+  for (const w of EVERYDAY_WORDS) {
+    assert.ok(KIT_MARKERS.includes(w), `${w} is not a kit marker`);
+    assert.ok(!mentionsKit(`write down the ${w} from the meeting`), `plain "${w}" was counted`);
+    assert.ok(mentionsKit(`run $${w} 42`), `$${w} was not counted`);
+    assert.ok(mentionsKit(`cat /home/x/skills/${w}/SKILL.md`), `reading ${w}'s SKILL.md was not counted`);
+    assert.ok(mentionsKit(JSON.stringify(`C:\\x\\skills\\${w}\\SKILL.md`)), `reading ${w}'s SKILL.md on Windows was not counted`);
+  }
 });
 
 /* ------------------------------------------------- end to end, through a relay ---- */

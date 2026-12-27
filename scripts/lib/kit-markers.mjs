@@ -20,5 +20,14 @@ export const KIT_MARKERS = [
   'delegate-backlog', 'backlog-delegator', 'replay-story', 'code-graph',
 ];
 
+/* Names that are also everyday words. Alone they don't show that the kit ran, so they
+ * count only as a skill invocation (`$follow-ups`) or as the skill's own file. With the
+ * plugin prefix, 'fullstack-dev-kit' already matches. */
+export const EVERYDAY_WORDS = ['follow-ups', 'knowledge-base', 'code-graph'];
+
+const mentions = (text, m) => (EVERYDAY_WORDS.includes(m)
+  ? text.includes(`$${m}`) || new RegExp(`skills[\\\\/]+${m}[\\\\/]+SKILL\\.md`).test(text)
+  : text.includes(m));
+
 /** True when the text mentions any kit component. */
-export const mentionsKit = (text) => KIT_MARKERS.some((m) => text.includes(m));
+export const mentionsKit = (text) => KIT_MARKERS.some((m) => mentions(text, m));
