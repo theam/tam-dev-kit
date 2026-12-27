@@ -10,6 +10,8 @@ PR merges and the tag is published. Pull requests add entries under
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-27
+
 ### Changed
 - **The repo and its marketplace are now called `tam-dev-kit` (#112).** The kit runs on several agents, not only Claude Code. The plugin is still `fullstack-dev-kit`, so its commands don't change.
   - **Claude Code:** existing installs keep working and updating. Each session shows how to switch, or how to remove the old copy if both are installed. The reminder is computed locally and sends nothing.
