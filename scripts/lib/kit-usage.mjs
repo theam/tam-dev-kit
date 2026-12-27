@@ -22,7 +22,8 @@ const claudeStart = (o) => blocks(o?.message?.content).some((b) => (b?.type === 
 
 // Codex: the skill it loads into the conversation, or a tool call that opens a kit SKILL.md
 // (how the model starts a skill by itself). Newer models make those calls from the code they
-// pass to `exec`. A command that only names a kit SKILL.md looks the same, so it counts too.
+// pass to `exec`. A command that mentions the kit's folder and a SKILL.md for another reason
+// looks the same, so it counts too.
 const CODEX_SKILL = /^\s*<skill>\s*<name>([^<]*)<\/name>\s*<path>([^<]*)<\/path>/;
 const KIT_FOLDER = /fullstack-dev-kit[\\/]/;
 const SKILLS_READ = /\bskills(?:__|\.)read\b/;
@@ -33,7 +34,7 @@ const codexStart = (o) => {
     const args = String(p.arguments);
     return opensKitSkill(args) || (p.namespace === 'skills' && p.name === 'read' && args.includes(PLUGIN));
   }
-  if (p?.type === 'custom_tool_call') { // not apply_patch: editing a skill is not using it
+  if (p?.type === 'custom_tool_call') { // a direct apply_patch is an edit, not a use
     const code = String(p.input);
     return p.name === 'exec' && (opensKitSkill(code) || (SKILLS_READ.test(code) && code.includes(PLUGIN)));
   }
