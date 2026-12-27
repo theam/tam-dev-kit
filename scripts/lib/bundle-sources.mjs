@@ -33,6 +33,7 @@ export const FILE_SOURCES = [
   'scripts/session-cost.mjs',
   'scripts/lib/session-usage.mjs',
   'scripts/lib/pr-cost.mjs',
+  'scripts/lib/repo-config.mjs',
   'scripts/lib/model-prices.json',
 ].map((f) => ({ src: join(...f.split('/')), dst: join(PLUGIN_DIR, ...f.split('/')) }));
 
@@ -107,7 +108,7 @@ export function cursorPluginManifestFrom(codex) {
 
 export function cursorMarketplaceFrom(codex) {
   return {
-    name: 'claude-dev-kit',
+    name: 'tam-dev-kit',
     owner: { name: codex.author?.name || 'The Agile Monkeys' },
     metadata: { description: codex.description },
     plugins: [

@@ -1,5 +1,5 @@
 ---
-title: Run manifest updates in place need no new confirmation
+title: "Run manifest updates in place need no new confirmation"
 topic: delegation
 status: accepted
 date: 2026-12-10

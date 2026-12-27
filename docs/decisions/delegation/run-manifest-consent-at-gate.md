@@ -1,5 +1,5 @@
 ---
-title: Confirm the run manifest at the approval gate
+title: "Confirm the run manifest at the approval gate"
 topic: delegation
 status: accepted
 date: 2026-12-10
