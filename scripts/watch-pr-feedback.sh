@@ -44,7 +44,9 @@ if ! gh auth status >/dev/null 2>&1; then
     || { echo "gh is not authenticated — run 'gh auth login'" >&2; exit 1; }
 fi
 
-read -r OWNER REPO <<<"$(gh repo view --json owner,name -q '.owner.login + " " + .name')" || exit 1
+# `gh api` follows GH_REPO, as fix-pr's own calls do; `gh repo view` ignores it.
+repo="$(gh api 'repos/{owner}/{repo}' -q '.owner.login + " " + .name')" || repo=""
+read -r OWNER REPO <<<"$repo"
 [ -n "${OWNER:-}" ] && [ -n "${REPO:-}" ] || { echo "could not resolve owner/repo" >&2; exit 1; }
 
 SCHEDULE="${WATCH_SCHEDULE:-1,2,4,6,8,10}"

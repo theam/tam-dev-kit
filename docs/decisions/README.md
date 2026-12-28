@@ -6,6 +6,11 @@ Generated from the entries in this folder and rebuilt on every write. Do not edi
 
 - [`.claude/dev-kit.json` is looked up by walking up, within the repo](config/dev-kit-json-lookup.md) — accepted — #152
 
+## delegation
+
+- [Confirm the run manifest at the approval gate](delegation/run-manifest-consent-at-gate.md) — accepted — #161
+- [Run manifest updates in place need no new confirmation](delegation/run-manifest-in-place-updates.md) — accepted — #161
+
 ## distribution
 
 - [The marketplace is `tam-dev-kit`; old installs keep their name and get a hint in every session](distribution/marketplace-renamed-tam-dev-kit.md) — accepted — #112

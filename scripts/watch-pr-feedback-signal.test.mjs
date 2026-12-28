@@ -26,7 +26,7 @@ const FAKE_GH = `#!/usr/bin/env bash
 fail() { echo '{"message":"API rate limit exceeded","status":"403"}'; exit 1; }
 case "$1 $2" in
   "auth status") exit 0 ;;
-  "repo view") echo "acme widgets"; exit 0 ;;
+  "api repos/{owner}/{repo}") echo "acme widgets"; exit 0 ;;
 esac
 case "$*" in
   *issues/7/reactions*) [ "\${FAKE_FAIL:-}" = reactions ] && fail; printf '%s' "\${FAKE_REACTION:-}" ;;
