@@ -20,7 +20,7 @@ At the project root: a PHP file with a `Plugin Name:` header, or `style.css` wit
 - Report: `coverage.xml` (**Clover**); a driver is required, as in `php`. wp-env only has Xdebug: `npx wp-env start --xdebug=coverage`.
 - Scope it with `<coverage><include>` in `phpunit.xml.dist` (PHPUnit 9; `<source>` is 10+).
 - **Load-time lines report as uncovered**: the plugin loads in the bootstrap, before coverage starts. That hits the main file's hook registration and the `defined( 'ABSPATH' ) || exit;` guard opening a file — one guard takes a 5-statement file to 83%.
-  - **Main file:** when it only requires files and registers hooks, cover it with a test that loads it again (see the sample). When it also has a `define()` or declares a function, a second load fails that test or stops the whole run: move the registration into a function or method and test that.
+  - **Main file:** when it only loads files with `require_once` and registers hooks, cover it with a test that loads it again (see the sample). When it also has a `define()`, declares a function or class, or uses a plain `require`/`include`, a second load fails that test or stops the whole run: move the registration into a function or method and test that.
   - **Lines no test can reach** (a guard, what is left in such a main file): never annotate them away. When they alone put a file under the bar, report FAIL, name them as the reason, and let the team decide.
 
 ## E2E
