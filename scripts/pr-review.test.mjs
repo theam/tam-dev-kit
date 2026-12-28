@@ -40,6 +40,9 @@ test('pr-review: the skill keeps the guardrails', () => {
     'a branch you didn\'t write',
     'whole reference matches the tracker\'s key shape exactly',
     'no other write action on the host',
+    "symbol names that pass the `code-graph` skill's check",
+    'where a rule below is stricter, follow it',
+    '`git fetch` and `git diff` on its commits are fine',
     'running as a subagent',
   ]) {
     assert.ok(text.includes(phrase), `${SKILL} is missing ${JSON.stringify(phrase)}`);
