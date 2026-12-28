@@ -2,5 +2,6 @@
   "tracker": { "type": "github", "repo": "theam/tam-dev-kit", "reviewState": false },
   "prHost": "github",
   "stacks": ["node"],
-  "knowledge": { "type": "markdown", "path": "docs/decisions" }
+  "knowledge": { "type": "markdown", "path": "docs/decisions" },
+  "cost": "tokens"
 }

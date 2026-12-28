@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { findClaudeSession, findCodexSession, sessionUsage } from './lib/session-usage.mjs';
+import { findClaudeSession, findCodexSession, sessionUsage, usageWithRetry } from './lib/session-usage.mjs';
 import { findConfigRoot } from './lib/repo-config.mjs';
 import { MODEL_SUFFIX, MODES } from './lib/pr-cost.mjs';
 
@@ -85,7 +85,10 @@ function sessionModel(harness, cwd, env) {
   const session = harness === 'codex'
     ? findCodexSession({ threadId: env.CODEX_THREAD_ID })
     : findClaudeSession({ sessionId: env.CLAUDE_CODE_SESSION_ID });
-  return session ? mainModel(sessionUsage(session, harness)) : undefined;
+  if (!session) return undefined;
+  const read = () => sessionUsage(session, harness);
+  // The same wait as the Cost section, so the two agree when Codex writes its counts late.
+  return mainModel(harness === 'codex' ? usageWithRetry(read) : read());
 }
 
 function main() {
