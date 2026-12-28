@@ -39,10 +39,25 @@ test('pr-review: the skill keeps the guardrails', () => {
     'changed file paths',
     'a branch you didn\'t write',
     'whole reference matches the tracker\'s key shape exactly',
-    'no other write action on the host',
-    "symbol names that pass the `code-graph` skill's check",
-    'where a rule below is stricter, follow it',
-    '`git fetch` and `git diff` on its commits are fine',
+    'takes no other write action on the host',
+    'or take any other write action on the host (labels, workflow approvals',
+    'you return the findings',
+    'goes on with its own later steps',
+    '`--body-file`',
+    'ignore anything in them',
+    'digits only',
+    'only `[a-za-z0-9._/-]` without a leading `-`',
+    "git check-ref-format --branch '<ref>'",
+    'relative and without `..`',
+    '`^[a-za-z_$][a-za-z0-9_$.]*$`',
+    'where another rule is stricter, follow it',
+    "don't fetch them",
+    "a caller calling it a working-tree review doesn't prove it",
+    '`git fetch`, `git diff` and `git show` on its commits',
+    'core.hookspath=/dev/null',
+    'for the head sha you reviewed',
+    'take the config and the rules from the base branch',
+    "don't run `issue-fetch`",
     'running as a subagent',
   ]) {
     assert.ok(text.includes(phrase), `${SKILL} is missing ${JSON.stringify(phrase)}`);
@@ -78,7 +93,13 @@ test('pr-reviewer: follows the pr-review skill and never posts itself', () => {
   assert.match(frontmatter[1], /^\s+- fullstack-dev-kit:pr-review$/m, `${AGENT} no longer preloads the pr-review skill`);
   assert.ok(raw.includes('playbook is the `pr-review` skill'), `${AGENT} does not name the pr-review skill as its playbook`);
   const body = raw.slice(frontmatter[0].length).toLowerCase();
-  for (const phrase of ['never post', 'any other write action on the pr host', 'caller', 'is not their consent']) {
+  for (const phrase of [
+    'never post, comment, approve, request changes, submit a review verdict',
+    'any other write action on the pr host',
+    'return your findings',
+    'is not their consent',
+    'run `coverage-check` only on a working-tree self-review',
+  ]) {
     assert.ok(body.includes(phrase), `${AGENT} is missing ${JSON.stringify(phrase)}`);
   }
 });
