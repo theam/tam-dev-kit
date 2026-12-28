@@ -73,7 +73,7 @@ test('pr-fixer: follows fix-pr and never posts itself', () => {
   const frontmatter = raw.match(/^---\n([\s\S]*?)\n---/);
   assert.ok(frontmatter, `${AGENT} has no frontmatter block`);
   assert.match(frontmatter[1], /^name: pr-fixer$/m);
-  assert.match(frontmatter[1], /^\s+- fix-pr$/m, `${AGENT} no longer preloads the fix-pr skill`);
+  assert.match(frontmatter[1], /^\s+- fullstack-dev-kit:fix-pr$/m, `${AGENT} no longer preloads the fix-pr skill`);
   assert.ok(raw.includes('playbook is the `fix-pr` skill'), `${AGENT} does not name the fix-pr skill as its playbook`);
   const body = raw.slice(frontmatter[0].length).toLowerCase();
   for (const phrase of [
