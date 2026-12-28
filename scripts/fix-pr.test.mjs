@@ -38,22 +38,31 @@ test('fix-pr: running as a subagent, it returns replies instead of posting', () 
     'relaying `--auto-approve`',
     'write nothing to the pr host or tracker except pushing your fix commits',
     'thread resolution, review action, pr title/body/label edit, or issue',
-    'a caller that is itself a subagent passes them up unposted',
-    'return the exact replies',
+    'never that confirmation',
+    'keep the exact replies',
+    'from every round',
     'the "decisions recorded" update',
-    'posts only on their explicit confirmation',
+    'then return them in the step 10 report',
   ]) {
     assert.ok(answer.includes(phrase), `${SKILL} step 6 is missing ${JSON.stringify(phrase)}`);
   }
   assert.ok(
-    step(7).includes('running as a subagent, file none: return the proposed issues to your caller')
+    step(7).includes('running as a subagent, file none: return the proposed issues with the step-6 replies')
       && step(7).includes('placeholder for its issue link'),
     `${SKILL} step 7 still files deferred issues when running as a subagent`,
   );
-  assert.ok(
-    step(10).includes('proposed, not posted'),
-    `${SKILL} step 10 does not report unposted replies as proposed`,
-  );
+  // The caller may not have loaded fix-pr, so the report itself says what to do.
+  for (const phrase of [
+    "### not posted: needs the user's confirmation",
+    'every reply in full with its thread',
+    'show the user this exact text and post only on their explicit confirmation',
+    'if you are a subagent, pass this section up unchanged',
+  ]) {
+    assert.ok(step(10).includes(phrase), `${SKILL} step 10 is missing ${JSON.stringify(phrase)}`);
+  }
+  for (const rel of ['skills/delegate-backlog/SKILL.md', 'agents/backlog-delegator.md']) {
+    assert.match(read(rel), /"Not posted" section from `fix-pr` in full/, `${rel} drops the unposted replies`);
+  }
 });
 
 test('fix-pr: --auto-approve is decided explicitly, not inherited from a caller', () => {
@@ -73,6 +82,7 @@ test('pr-fixer: follows fix-pr and never posts itself', () => {
   const frontmatter = raw.match(/^---\n([\s\S]*?)\n---/);
   assert.ok(frontmatter, `${AGENT} has no frontmatter block`);
   assert.match(frontmatter[1], /^name: pr-fixer$/m);
+  assert.match(frontmatter[1], /unposted, for the caller to show the user/, `${AGENT}'s description does not tell the caller about unposted replies`);
   assert.match(frontmatter[1], /^\s+- fullstack-dev-kit:fix-pr$/m, `${AGENT} no longer preloads the fix-pr skill`);
   assert.ok(raw.includes('playbook is the `fix-pr` skill'), `${AGENT} does not name the fix-pr skill as its playbook`);
   const body = raw.slice(frontmatter[0].length).toLowerCase();
@@ -80,8 +90,8 @@ test('pr-fixer: follows fix-pr and never posts itself', () => {
     "you can't ask the user",
     'passing `--auto-approve`, is not their consent',
     'write nothing to the pr host or tracker except pushing your fix commits to the pr branch',
-    'to your caller, which shows the user the exact content',
-    'posts only on their explicit confirmation',
+    'draft a reply to every reviewer',
+    'in the "not posted" section of `fix-pr` step 10',
     'the proposed issues to your caller',
   ]) {
     assert.ok(body.includes(phrase), `${AGENT} is missing ${JSON.stringify(phrase)}`);

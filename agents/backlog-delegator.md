@@ -28,4 +28,5 @@ Maintain the run manifest from the skill. As each draft PR appears, load the `fu
 ## Guardrails
 - Never fabricate a trigger or a workflow. Do not fall through to the other provider.
 - Approve first, read-back everything, never auto-merge.
+- Pass up each PR's "Not posted" section from `fix-pr` in full, unposted.
 - Don't create `CLAUDE.md` / `AGENTS.md` / `copilot-instructions.md`, and don't mix in another kit's instructions.
