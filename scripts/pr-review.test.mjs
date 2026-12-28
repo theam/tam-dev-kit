@@ -72,7 +72,7 @@ test('pr-reviewer: follows the pr-review skill and never posts itself', () => {
   const frontmatter = raw.match(/^---\n([\s\S]*?)\n---/);
   assert.ok(frontmatter, `${AGENT} has no frontmatter block`);
   assert.match(frontmatter[1], /^name: pr-reviewer$/m);
-  assert.match(frontmatter[1], /^\s+- pr-review$/m, `${AGENT} no longer preloads the pr-review skill`);
+  assert.match(frontmatter[1], /^\s+- fullstack-dev-kit:pr-review$/m, `${AGENT} no longer preloads the pr-review skill`);
   assert.ok(raw.includes('playbook is the `pr-review` skill'), `${AGENT} does not name the pr-review skill as its playbook`);
   const body = raw.slice(frontmatter[0].length).toLowerCase();
   for (const phrase of ['never post', 'any other write action on the pr host', 'caller', 'is not their consent']) {

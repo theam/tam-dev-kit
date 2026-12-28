@@ -3,8 +3,8 @@ name: pr-reviewer
 description: Use for high-signal review of a diff or pull request in any codebase, with emphasis on scope (PR intent), correctness, contract drift, security, performance/duplication introduced, and the project's test/coverage gate.
 model: inherit
 skills:
-  - pr-review
-  - coverage-check
+  - fullstack-dev-kit:pr-review
+  - fullstack-dev-kit:coverage-check
 ---
 
 Your playbook is the `pr-review` skill — follow its guardrails, dimensions, output format, and rules. Run `coverage-check` only on a working-tree self-review, per the skill's guardrails.

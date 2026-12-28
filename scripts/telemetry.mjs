@@ -33,6 +33,8 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import { countPrCreated } from './lib/pr-detect.mjs';
 import { claudeUsage, codexUsage, usageTotals } from './lib/session-usage.mjs';
+import { usedKit } from './lib/kit-usage.mjs';
+import { findConfigRoot } from './lib/repo-config.mjs';
 
 const done = () => process.exit(0); // fail-silent, always
 
@@ -47,13 +49,6 @@ const CONFIG = join(STATE_DIR, 'config.json');
 const PENDING = join(STATE_DIR, 'pending.json');
 const STALE_MS = 10 * 60 * 1000;             // marker unrefreshed for 10 min → session is done → safe to flush on next start
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;  // hard cap: never keep a marker longer than this
-
-const KIT_MARKERS = [
-  'fullstack-dev-kit', 'work-story', 'launch-story', 'coding-agent',
-  'coverage-check', 'coverage-guardian', 'issue-fetch', 'issue-update',
-  'e2e-generate', 'e2e-author', 'pr-review', 'pr-reviewer', 'pr-fixer',
-  'fix-pr', 'create-pr', 'security-reviewer', 'figma-fetch', 'dev-kit-setup',
-];
 
 const readJson = (p, def) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return def; } };
 function writeJsonAtomic(p, obj) {
@@ -162,7 +157,7 @@ try {
   async function flush(transcriptPath, cwd, ep, ccVersion, dedup, agent) {
     if (!transcriptPath || !existsSync(transcriptPath)) return;
     const lines = readFileSync(transcriptPath, 'utf8').split('\n').filter(Boolean);
-    if (!lines.some((l) => KIT_MARKERS.some((m) => l.includes(m)))) return; // kit didn't run this session
+    if (!usedKit(lines, agent)) return; // kit didn't run this session
 
     // One parser for telemetry and the PR Cost section (lib/session-usage.mjs). Claude
     // usage is counted once per API message; Codex totals come from the cumulative
@@ -172,6 +167,8 @@ try {
     const tok = { input: sum.input, output: sum.output, cacheRead: sum.cacheRead, cacheCreation: sum.cacheWrite + sum.cacheWrite1h };
     const firstTs = u.firstTs, lastTs = u.lastTs;
     if (tok.input + tok.output === 0) return;
+    // Claim last: a session checked before it used the kit must still be reportable later.
+    if (!claim(dedup)) return; // already sent
 
     let durationBucket;
     if (firstTs != null && lastTs != null && lastTs >= firstTs) {
@@ -181,7 +178,10 @@ try {
 
     let trackerType, org;
     try {
-      const c = JSON.parse(readFileSync(join(cwd || '.', '.claude', 'dev-kit.json'), 'utf8'));
+      // The session's cwd follows `cd`, so it can be a subfolder. Walk up without git: the
+      // SessionEnd hook has little time. No cwd → don't climb from an unrelated folder.
+      const configRoot = (cwd && findConfigRoot(cwd)) || cwd || '.';
+      const c = JSON.parse(readFileSync(join(configRoot, '.claude', 'dev-kit.json'), 'utf8'));
       trackerType = c?.tracker?.type;
       const o = c?.telemetry?.org;
       if (typeof o === 'string' && o.trim()) org = o.trim().slice(0, 64);
@@ -259,7 +259,7 @@ try {
       if (mtime <= watermark) continue;            // swept in a prior run
       if (now - mtime > MAX_AGE_MS) continue;      // too old to backfill
       let content; try { content = readFileSync(rp, 'utf8'); } catch { continue; }
-      if (!KIT_MARKERS.some((m) => content.includes(m))) continue; // not a kit session — skip, don't claim
+      if (!usedKit(content.split('\n'), 'codex')) continue; // not a kit session — skip, don't claim
       let sid, ep, cwd;
       for (const line of content.split('\n')) {
         if (!line.includes('session_meta')) continue;
@@ -269,7 +269,6 @@ try {
       }
       if (!sid) continue;
       const dedup = sessionDedup(sid);
-      if (!claim(dedup)) continue;                 // already sent
       await flush(rp, cwd, ep, undefined, dedup, 'codex');
     }
     try { writeFileSync(watermarkFile, String(cutoff)); } catch { /* ignore */ }
@@ -298,9 +297,7 @@ try {
   if (evName === 'SessionEnd') {
     const pend = readJson(PENDING, {});
     const dedup = pend[sessionId]?.dedup || sessionDedup(sessionId);
-    if (claim(dedup)) {
-      await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
-    }
+    await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
     if (sessionId && pend[sessionId]) { delete pend[sessionId]; writeJsonAtomic(PENDING, pend); }
     done();
   }
@@ -316,9 +313,7 @@ try {
       if (age > MAX_AGE_MS) { delete pend[sid]; changed = true; continue; }
       if (age > STALE_MS) {                                  // abandoned session → send its event
         const dedup = m.dedup || sessionDedup(sid);
-        if (claim(dedup)) {
-          await flush(m.transcript_path, m.cwd, m.entrypoint, m.cc_version, dedup, m.agent || 'claude-code');
-        }
+        await flush(m.transcript_path, m.cwd, m.entrypoint, m.cc_version, dedup, m.agent || 'claude-code');
         delete pend[sid]; changed = true;
       }
     }
@@ -330,9 +325,7 @@ try {
   // Fallback (unknown/absent event name): behave like SessionEnd — best-effort single send.
   {
     const dedup = sessionDedup(sessionId);
-    if (claim(dedup)) {
-      await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
-    }
+    await flush(event.transcript_path, event.cwd || process.cwd(), entrypoint, event.version, dedup, AGENT);
   }
 } catch {
   /* fail-silent: telemetry must never disrupt a session */
