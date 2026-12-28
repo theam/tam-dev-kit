@@ -335,7 +335,7 @@ One run is an anecdote, the ticket may have changed since, and the original's to
 | `backlog-planner` | agent | Product-owner orchestrator: idea/brief → approved backlog created in the tracker |
 | `backlog-delegator` | agent | Fans an approved backlog out to the configured async provider, then reviews the PRs with the kit |
 | `pr-reviewer` | agent | High-signal diff review: correctness, contract drift, security, tests |
-| `pr-fixer` | agent | Resolves review/CI findings, re-verifies gates, pushes |
+| `pr-fixer` | agent | Resolves review/CI findings, re-verifies gates, pushes; returns reviewer replies to its caller, never posts them |
 | `security-reviewer` | agent | Focused security pass: auth, secrets, input, exposure (gate) |
 | `coverage-guardian` | agent | Finds files under 95% and writes the missing tests |
 | `e2e-author` | agent | E2e tests in the repo's framework, with realistic edge cases |
@@ -344,7 +344,7 @@ One run is an anecdote, the ticket may have changed since, and the original's to
 | `issue-update` | skill | Comment PR + summary (at the run's `verbosity`) on the ticket, ensure an owner, transition to review (skipped when `tracker.reviewState` is `false`) |
 | `plan-definition` | skill | Spark → guided discovery → approved product definition (feeds `plan-backlog`) |
 | `plan-backlog` | skill | Idea/brief → well-formed backlog, created in the tracker after approval |
-| `delegate-backlog` | skill | Fan an approved backlog out to `github-copilot` or a repo-owned `self-hosted-action`, then re-apply quality via `pr-review`/`fix-pr`; posts its run manifest only after you confirm it |
+| `delegate-backlog` | skill | Fan an approved backlog out to `github-copilot` or a repo-owned `self-hosted-action`, then re-apply quality via `pr-review`/`fix-pr`; posts its run manifest only after you confirm it, and shows you the replies `fix-pr` drafted but didn't post |
 | `follow-ups` | skill | Track a story's loose ends as linked tickets, after approval |
 | `knowledge-base` | skill | Records a story's decisions, sanitized, in one living base: one entry per decision by topic, superseded rather than duplicated, cited in later plans. On by default, can be switched off; Markdown in the repo, Confluence, or any capable MCP server |
 | `code-graph` | skill | Opt-in: looks up callers, dependents and tests in a Graphify graph the repo already has, for plans and reviews; every hit is checked in the code. Never installs or builds one |
@@ -353,7 +353,7 @@ One run is an anecdote, the ticket may have changed since, and the original's to
 | `e2e-generate` | skill | Playbook for creating/updating e2e tests, run non-interactively under a time limit |
 | `create-pr` | skill | Branch, commit, and PR — only after all gates pass; the description follows `verbosity` and always keeps the test results, closing line, decisions recorded and AI footer; the badge and footer name the harness (Claude Code or Codex, otherwise "AI agent") and, when known, the model; the PR gets a Cost section (tokens + estimated cost, computed locally); with GitHub Issues it ends `Closes #N`, so the issue closes on merge |
 | `pr-review` | skill | Review playbook: findings by dimension, verdict, AC check (incl. whether a GitHub-tracked story PR closes its issue) |
-| `fix-pr` | skill | Playbook: findings → fixes → re-verified gates → push |
+| `fix-pr` | skill | Playbook: findings → fixes → re-verified gates → push → replies posted only with your confirmation |
 | `guided-review` | skill | Prepares a human reviewer: reading order, what to skim, the flow, how to check it, questions for the author. Runs or reuses `pr-review`, pins each finding to its stop, and ends with the agent's verdict as its opinion. Never approves, posts, or submits a verdict |
 | `replay-story` | skill | Replay a merged PR's story from its starting commit and compare side by side; never pushes or opens a PR |
 | `instructions/` | rules | Always-on, language-agnostic: secure coding, testing standards, knowledge sanitizing, verbosity (`brief` / `full`) |

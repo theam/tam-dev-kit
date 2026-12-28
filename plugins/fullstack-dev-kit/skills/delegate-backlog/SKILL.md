@@ -127,7 +127,7 @@ As each delegated **draft PR** appears (a number the API returned):
 
 ## 6. Report and hand off
 
-Report the run from the manifest: issues delegated, the provider, PRs opened, review verdicts, what's ready and what needs attention. **Provenance:** each PR was produced by that provider, not by the kit's in-session gates, and reviewed afterward by `pr-review`/`fix-pr`. **Never auto-merge.** On partial failure, report exactly which issues were delegated, which runs or assignments stuck, which PRs opened, and which didn't.
+Report the run from the manifest: issues delegated, the provider, PRs opened, review verdicts, what's ready and what needs attention. **Provenance:** each PR was produced by that provider, not by the kit's in-session gates, and reviewed afterward by `pr-review`/`fix-pr`. **Never auto-merge.** Include each PR's "Not posted" section from `fix-pr` in full: the main session shows it to the user and posts only what they confirm. On partial failure, report exactly which issues were delegated, which runs or assignments stuck, which PRs opened, and which didn't.
 
 ## Guardrails
 
