@@ -10,6 +10,9 @@ PR merges and the tag is published. Pull requests add entries under
 
 ## [Unreleased]
 
+### Changed
+- **The PR badge and footer name the harness and model that did the work (#199).** They always said Claude Code. They now name Claude Code or Codex, plus the model that wrote most of the session's output, read locally from its transcript; on any other host they say "AI agent". With `cost` set to `off`, or when the model can't be read or its name has unusual characters, only the harness is named. Without Node, the agent names the harness only.
+
 ## [0.25.0] - 2026-12-27
 
 ### Changed
