@@ -3,6 +3,7 @@
  * Those use `gh pr view` and `gh api "repos/{owner}/{repo}/…"`, which follow GH_REPO;
  * `gh repo view` ignores it and reads the checkout's remote. Runs the real script with
  * a fake `gh` that resolves the repo the way the real one does: no network, no waits.
+ * The watcher's other start-up lookup, the account's own login, is covered here too (#259).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,6 +27,12 @@ case "$1 $2" in
   "api repos/{owner}/{repo}")
     [ -n "\${FAKE_FAIL:-}" ] && { echo '{"message":"Not Found","status":"404"}'; exit 1; }
     repo="\${GH_REPO:-me/widgets}"; echo "\${repo%/*} \${repo#*/}"; exit 0 ;;
+  "api user")
+    case "\${FAKE_LOGIN:-}" in
+      forbidden) echo '{"message":"Resource not accessible by integration","status":"403"}'; exit 1 ;;
+      offline) exit 1 ;;
+    esac
+    echo me; exit 0 ;;
 esac
 echo "$2" >>"$GH_LOG"
 `;
@@ -79,4 +86,28 @@ test('a failed repo lookup stops the watcher instead of naming a repo after the 
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /could not resolve owner\/repo/);
   assert.deepEqual(r.repos, []);
+});
+
+/* `undefined` leaves EXCLUDE_AUTHORS unset, as fix-pr does, so the watcher looks the login up. */
+for (const failure of ['forbidden', 'offline']) {
+  test(`a login that can't be read (${failure}) stops the watcher before any checkpoint`, { skip }, () => {
+    const r = watch({ EXCLUDE_AUTHORS: undefined, FAKE_LOGIN: failure });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /could not read the account's login — set EXCLUDE_AUTHORS/);
+    assert.deepEqual(r.repos, []);
+  });
+
+  test(`the login isn't looked up when the caller sets EXCLUDE_AUTHORS (${failure})`, { skip }, () => {
+    for (const EXCLUDE_AUTHORS of ['me', '']) {
+      const r = watch({ EXCLUDE_AUTHORS, FAKE_LOGIN: failure });
+      assert.equal(r.status, 0, r.stderr);
+      assert.deepEqual(r.repos, ['me/widgets']);
+    }
+  });
+}
+
+test('a login that can be read lets the watcher run', { skip }, () => {
+  const r = watch({ EXCLUDE_AUTHORS: undefined });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.repos, ['me/widgets']);
 });
