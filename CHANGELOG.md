@@ -10,6 +10,9 @@ PR merges and the tag is published. Pull requests add entries under
 
 ## [Unreleased]
 
+### Changed
+- **The PR badge and footer name the harness and model that did the work (#199).** They always said Claude Code. They now name Claude Code or Codex, plus the model that wrote most of the session's output, read locally from its transcript; on any other host they say "AI agent". With `cost` set to `off`, or when the model can't be read or its name has unusual characters, only the harness is named. Without Node, the agent names the harness only.
+
 ### Fixed
 - **The late-feedback watcher follows `GH_REPO`, like the rest of `fix-pr` (#243).** It read the repo from the checkout's remote, so in a fork's checkout with `GH_REPO` set to the base repo it looked for the PR on the fork, and `fix-pr` kept re-running it without ever getting a feedback window. If the repo can't be read, the watcher says so and stops.
 
