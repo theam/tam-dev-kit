@@ -6,6 +6,11 @@ Generated from the entries in this folder and rebuilt on every write. Do not edi
 
 - [`.claude/dev-kit.json` is looked up by walking up, within the repo](config/dev-kit-json-lookup.md) — accepted — #152
 
+## delegation
+
+- [Confirm the run manifest at the approval gate](delegation/run-manifest-consent-at-gate.md) — accepted — #161
+- [Run manifest updates in place need no new confirmation](delegation/run-manifest-in-place-updates.md) — accepted — #161
+
 ## distribution
 
 - [The marketplace is `tam-dev-kit`; old installs keep their name and get a hint in every session](distribution/marketplace-renamed-tam-dev-kit.md) — accepted — #112
@@ -27,6 +32,7 @@ Generated from the entries in this folder and rebuilt on every write. Do not edi
 
 - [`fix-pr` adapts to the feedback watcher's `BASELINE` file, not the other way round](pull-requests/feedback-watcher-baseline-file.md) — accepted — #233, #236
 - [Story PRs carry a `Closes #<number>` line when GitHub is both tracker and PR host](pull-requests/github-closing-line.md) — accepted — #186
+- [The PR badge and footer name the harness and the model from the transcript, else "AI agent"](pull-requests/harness-and-model-credit.md) — accepted — #199
 - [A PR that delivers part of a story uses `Refs #<number>`](pull-requests/partial-delivery-refs.md) — accepted — #186
 
 ## skill-writing
