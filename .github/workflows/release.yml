@@ -176,10 +176,12 @@ jobs:
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           # Same tree as the open branch (a queued run on the same tip of main, a re-run):
-          # skip the push, so checks don't re-run and approvals stay.
+          # skip the push, so checks don't re-run and approvals stay. Except when the App finds
+          # a commit GITHUB_TOKEN pushed: that one ran no checks, so the App pushes again.
           pushed=true
           if git fetch --quiet origin chore/release-next 2>/dev/null \
-            && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+            && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ] \
+            && { [ -z "$APP_TOKEN" ] || [ "$(git log -1 --format=%ae FETCH_HEAD)" = "$(git config user.email)" ]; }; then
             echo "chore/release-next already carries this release commit's tree; not pushing."
             pushed=false
           else
@@ -194,7 +196,7 @@ jobs:
             # A push or PR from GITHUB_TOKEN runs no pull_request workflows: a human has to.
             cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
             if [ -n "$pr" ] && [ "$pushed" = false ]; then
-              echo "Release PR #$pr is already open on this tree; nothing to update."
+              echo "::notice::Release PR #$pr already has this tree. If its required checks never ran, close and reopen it."
             elif [ -n "$pr" ]; then
               echo "::warning::No release App token, so release PR #$pr has no checks on the new commit. Set its title to 'chore(release): $NEXT' and its body from this run's summary, then close and reopen it to run the required checks."
             else
@@ -214,5 +216,5 @@ jobs:
       - name: Fail when the release App token could not be created
         if: ${{ !cancelled() && steps.app.outcome == 'failure' }}
         run: |
-          echo "::error::RELEASE_APP_CLIENT_ID is set but the release App token could not be created (expired key, or the App is not installed on this repository). chore/release-next was handled with GITHUB_TOKEN instead. Fix the App, or unset RELEASE_APP_CLIENT_ID to run without it. See CONTRIBUTING.md -> Releases."
+          echo "::error::RELEASE_APP_CLIENT_ID is set but the release App token could not be created (expired key, or the App is not installed on this repository). Any update to chore/release-next in this run used GITHUB_TOKEN. Fix the App, or unset RELEASE_APP_CLIENT_ID to run without it. See CONTRIBUTING.md -> Releases."
           exit 1
