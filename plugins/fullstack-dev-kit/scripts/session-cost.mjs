@@ -36,7 +36,7 @@ function arg(name) {
 /*
  * git, bounded. A sandbox (Codex's, for one) can make git hang rather than fail, so
  * each call gets a short timeout, and after one call times out the rest are skipped:
- * the section is still printed, without the checks that need git.
+ * the section is still printed, and says those checks did not run.
  */
 const GIT_TIMEOUT_MS = 3_000;
 let gitStalled = false;
@@ -45,6 +45,7 @@ const git = (cwd, ...args) => {
   const r = spawnSync('git', ['-C', cwd, ...args], {
     encoding: 'utf8',
     timeout: GIT_TIMEOUT_MS,
+    killSignal: 'SIGKILL', // read-only calls; a git that ignores SIGTERM would outlast the limit
     env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
   });
   if (r.error?.code === 'ETIMEDOUT' || r.signal) gitStalled = true;
@@ -60,8 +61,8 @@ function main() {
   // On its own: with HEAD in the same call, a repo without commits would lose its top level.
   const top = git(cwd, 'rev-parse', '--show-toplevel');
   const root = top || cwd;
-  // Only the config is looked up by walking: widening `root` without git's worktree list
-  // could pick another worktree's Codex session.
+  // Only the config is looked up by walking: `root` stays as git reported it, since it
+  // scopes the count of other sessions.
   const configRoot = top || findConfigRoot(cwd) || cwd;
   const [head, branchName] = git(root, 'rev-parse', 'HEAD', '--abbrev-ref', 'HEAD').split('\n');
 
@@ -116,7 +117,7 @@ function main() {
   }
   const partial = partiality({ sessionStart: usage.firstTs, commitTimes, otherSessions });
 
-  return formatCostSection({ usage, mode, table, subagents: session.subagents.length, partial });
+  return formatCostSection({ usage, mode, table, subagents: session.subagents.length, partial, unchecked: gitStalled });
 }
 
 let out;

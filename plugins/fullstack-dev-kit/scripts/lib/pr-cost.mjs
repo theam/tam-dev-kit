@@ -139,7 +139,7 @@ function tokenLine(t) {
  * @param {{ usage: object, mode?: string, table?: object, subagents?: number,
  *           partial?: { partial: boolean, earlierCommits: boolean, otherSessions: number } }} p
  */
-export function formatCostSection({ usage, mode = DEFAULT_MODE, table, subagents = 0, partial }) {
+export function formatCostSection({ usage, mode = DEFAULT_MODE, table, subagents = 0, partial, unchecked = false }) {
   if (mode === 'off') return '';
   const lines = ['### Cost', ''];
   // Unknown ids are folded into one generic row before anything is printed.
@@ -178,5 +178,6 @@ export function formatCostSection({ usage, mode = DEFAULT_MODE, table, subagents
     if (partial.earlierCommits) why.push('the branch has commits from before this session');
     lines.push(`- Partial: ${why.join(', and ')}. Those tokens are not included.`);
   }
+  if (unchecked) lines.push('- Not fully checked: git did not answer in time, so tokens from other sessions or earlier commits on this branch may be missing.');
   return `${lines.join('\n')}\n`;
 }

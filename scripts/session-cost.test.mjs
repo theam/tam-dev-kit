@@ -65,6 +65,14 @@ test('Claude: when the lines of one message disagree, the largest value of each 
   assert.equal(claudeUsage(lines).models['claude-opus-5-5'].messages, 1);
 });
 
+test('Claude: cache writes repeated with and without the TTL breakdown count once', () => {
+  const plain = claudeLine({ id: 'm', usage: u(1, 10, 0, 300) });
+  const split = claudeLine({ id: 'm', usage: u(1, 10, 0, 300, { cache_creation: { ephemeral_1h_input_tokens: 300 } }) });
+  for (const lines of [[plain, split], [split, plain]]) {
+    assert.deepEqual(usageTotals(claudeUsage(lines)), { input: 1, output: 10, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 300 });
+  }
+});
+
 test('Claude: per-model split; 1-hour writes split out; synthetic, zero and malformed lines skipped', () => {
   const lines = [
     claudeLine({ id: 'a', usage: u(1, 10, 0, 300, { cache_creation: { ephemeral_5m_input_tokens: 100, ephemeral_1h_input_tokens: 200 } }) }),
@@ -232,7 +240,7 @@ test('Claude: without a session id, or with an unknown one, nothing is guessed',
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
-test('fileIncludes finds a match across a chunk boundary and stops reading', () => {
+test('fileIncludes finds a match across a chunk boundary', () => {
   const dir = tmp();
   try {
     const p = join(dir, 't.jsonl');
@@ -416,15 +424,14 @@ test('CLI: a git that hangs is cut short, and the section is still printed', { s
   try {
     const bin = join(dir, 'bin');
     mkdirSync(bin);
-    writeFileSync(join(bin, 'git'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'git'), `#!/bin/sh\ntrap '' TERM\necho call >> "${dir}/git.log"\nsleep 30\n`, { mode: 0o755 });
     const t = join(dir, 'sess.jsonl');
     writeFileSync(t, `${claudeLine({ id: 'a', usage: u(100, 10) })}\n`);
-    const started = Date.now();
     const r = cli(['--agent', 'claude-code', '--cwd', dir, '--mode', 'tokens', '--transcript', t], { HOME: dir, PATH: `${bin}:${process.env.PATH}` });
-    const took = Date.now() - started;
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /claude-opus-5-5: 100 input · 10 output/);
-    assert.ok(took < 8_000, `took ${took} ms: git calls after the first timeout were not skipped`);
+    assert.match(r.stdout, /Not fully checked: git did not answer in time/);
+    assert.equal(readFileSync(join(dir, 'git.log'), 'utf8'), 'call\n', 'git calls after the first timeout were not skipped');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

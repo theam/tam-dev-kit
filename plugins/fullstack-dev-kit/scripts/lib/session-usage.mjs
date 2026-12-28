@@ -115,7 +115,10 @@ export function claudeUsage(files, { variantOf } = {}) {
       // count written mid-stream), keep the largest value of each field.
       const prev = seen.get(key);
       if (!prev) { seen.set(key, { model, t, speed: u.speed }); continue; }
+      // Cache writes compare as a total: a line without the TTL breakdown repeats the same writes.
+      const writes = Math.max(prev.t.cacheWrite + prev.t.cacheWrite1h, created);
       for (const k of FIELDS) prev.t[k] = Math.max(prev.t[k], t[k]);
+      prev.t.cacheWrite = writes - prev.t.cacheWrite1h;
       prev.speed ||= u.speed;
     }
   });
