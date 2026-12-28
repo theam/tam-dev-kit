@@ -10,6 +10,9 @@ PR merges and the tag is published. Pull requests add entries under
 
 ## [Unreleased]
 
+### Fixed
+- **The late-feedback watcher follows `GH_REPO`, like the rest of `fix-pr` (#243).** It read the repo from the checkout's remote, so in a fork's checkout with `GH_REPO` set to the base repo it looked for the PR on the fork, and `fix-pr` kept re-running it without ever getting a feedback window. If the repo can't be read, the watcher says so and stops.
+
 ## [0.25.0] - 2026-12-27
 
 ### Changed
