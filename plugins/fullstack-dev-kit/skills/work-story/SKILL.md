@@ -1,6 +1,6 @@
 ---
 name: work-story
-description: Work a user story end to end — fetch the ticket, plan (with approval), implement, verify the applicable gates, self-review, open the PR, and update the tracker. Use when given an issue key like PROJ-1234, ENG-42, or #123. This is the orchestration playbook for hosts without a dedicated orchestrator subagent (Codex, and other Agent-Plugins clients); on Claude Code the `/work-story` command + `coding-agent` subagent do this instead.
+description: "Work a user story end to end — fetch the ticket, plan (with approval), implement, verify the applicable gates, self-review, open the PR, and update the tracker. Use when given an issue key like PROJ-1234, ENG-42, or #123. This is the orchestration playbook for hosts without a dedicated orchestrator subagent (Codex, and other Agent-Plugins clients); on Claude Code the `/work-story` command + `coding-agent` subagent do this instead."
 ---
 
 # Work Story (orchestration)
@@ -28,16 +28,21 @@ impose a stack. The always-on rules in `instructions/secure-coding.md` and
 - Read the repo's project instructions and load the baseline stack profile
   (`instructions/stacks/<id>.md` for the `stacks` in `.claude/dev-kit.json`); the repo's own
   instructions always win, the profile fills gaps.
+- **Verbosity:** settle the level once, here, per `instructions/verbosity.md`. With both
+  `--brief` and `--full`, stop and ask which level (with `--auto-approve`, as that file says). It shapes the plan, the PR description, the ticket comment and the final report.
 - Run the **`knowledge-base`** read: cite related decisions in the plan and turn
   contradictions into open questions. It is skipped when decision recording is off and never
   blocks the run.
 
 ## 2. Plan — WAIT FOR APPROVAL
 Validate assumptions against the running product when feasible (boot the app / exercise the
-flow) before writing the plan. Then present, **in the chat**, the ticket summary and a full
+flow) before writing the plan. Then present, **in the chat**, the ticket summary and the WHOLE
 plan — Understanding, Affected areas, numbered Implementation steps, Test plan, Open
-questions — and **wait for the user's explicit approval**. Write no code until they approve
+questions — at the run's level, named on its first line, and **wait for the user's explicit approval**. Write no code until they approve
 (unless the invocation says the plan is pre-approved, e.g. an automated run).
+- **Code graph (opt-in):** only when `.claude/dev-kit.json` has `"codeGraph": "graphify"`, or the
+  user asks for it, run **`code-graph`** while planning to find the dependents of what the story
+  changes. Otherwise skip it and don't mention it.
 - **Decisions** (`knowledge-base`): when the story has a decision to record, recording is on,
   and no destination is chosen, ask the first-use question (adapters found / Markdown /
   "Don't record"; the answer applies to the whole team) together with approval — never as a
@@ -56,10 +61,12 @@ questions — and **wait for the user's explicit approval**. Write no code until
 
 ## 4. Verify (gates — adaptive to the project)
 Apply the gates that fit the project (detect its setup each run; see
-`instructions/testing-standards.md`). Report each as passed, failed (with output), or **not
+`instructions/testing-standards.md`). Report each as passed, failed (reported per `instructions/verbosity.md`), or **not
 applicable** (reason + recommendation) — never silently skip. A `gates` policy in
 `.claude/dev-kit.json` can force `required`/`off`; default is auto-detect.
 - Unit tests for touched files pass — if the project has a test framework (don't scaffold one).
+  Every test run — unit, coverage, e2e — is non-interactive and time-limited; a timeout fails
+  the gate (*Bounded test runs* in `instructions/testing-standards.md`).
 - **`coverage-check`** — if the project has coverage tooling (touched files meet the bar,
   default ≥ 95%, no regression). If none: recommend, don't fail.
 - **`e2e-generate`** for user-facing changes — if the project already does e2e.
@@ -70,12 +77,42 @@ applicable** (reason + recommendation) — never silently skip. A `gates` policy
   re-check.
 
 ## 5. Self-review
-Run **`pr-review`** on the full diff. Fix blocking findings (its counterpart playbook is
-**`fix-pr`**) and re-verify; note the non-blocking ones.
+Run **`pr-review`** on the full diff. Fix blocking findings: run **`fix-pr`** under its
+self-review exception (§0), since there is no PR yet, and re-verify. Keep its decision records
+until Ship, and give `create-pr` the deferred items for the PR's notes for reviewers. Note the
+non-blocking ones, and any item it deferred, for step 8.
+
+**Replay runs.** When run by `replay-story`, you get a worktree path, a base commit, and a cutoff
+(when the original PR opened). A replay run is never pre-approved, whatever the invocation says.
+- A replay run behaves as `--no-record-decisions`: no `knowledge-base` read, no write, and no
+  first-use question. Today's decisions may cite this very ticket, and the worktree is thrown
+  away.
+- Work only in that worktree: absolute paths on every command and edit, and confirm
+  `git rev-parse --show-toplevel` is the worktree before the first write.
+- Every diff-based gate (`pr-review`, the security pass, `coverage-check`) diffs against the base
+  commit plus untracked files, never against the base branch — it already holds the original
+  solution.
+- Don't read the original PR or any later commit. Drop every ticket comment created at or after
+  the cutoff before reading the ticket, comparing in UTC — on GitHub, in the shell:
+  `--jq '.comments |= map(select(.createdAt < "<cutoff>"))'`. Ignore the ticket's status and any
+  linked-PR or close events.
+- Install dependencies only from the lockfile as it is (a frozen install) and never change a
+  tracked file to set up. Whatever is still missing (dependencies, a `.env`) is a setup
+  difference to report, not a gate failure.
+- Run steps 1–5. Fix blocking findings yourself in the worktree and don't run `fix-pr`. Don't
+  commit.
+- Then stop after self-review: no `create-pr`, no `issue-update`, no `follow-ups`, no push. Hand
+  the plan, the gate report, and the `pr-review` and security findings back to `replay-story`.
 
 ## 6. Ship
+A security pass with blocking findings means no PR, and no open-anyway choice. If another gate
+that applies failed, ask the user whether to open the PR anyway, naming the failed gate, and wait
+for the answer. With `--auto-approve`, don't ask and don't open the PR: stop and
+report the failed gate.
+
 Publish any knowledge-base connector drafts (they passed the security pass; the self-review
-`fix-pr` pass never publishes), then run **`create-pr`** with every decision record (location,
+`fix-pr` pass never publishes), then run **`create-pr`** at the run's level, telling it whether a person approved the plan or it was
+auto-approved, with every decision record (location,
 action, trimmed kinds), and the team choice if this run committed one, for its "Decisions
 recorded" section — from the records, not the diff. Report **the PR URL `create-pr` actually
 returned** — never a PR number remembered from earlier in the session (it may be closed/merged; claiming you posted
@@ -83,9 +120,9 @@ to it is a false report). `create-pr` updates an existing open PR for the branch
 duplicating. Report the verification evidence and any follow-up risks.
 
 ## 7. Update the ticket
-Run **`issue-update`**: comment a product-facing summary (plain language) plus the PR link,
-and transition the ticket to the team's review status. The story isn't done until the
-tracker reflects it.
+Run **`issue-update`** at the run's level: comment a product-facing summary (plain language) plus the PR link,
+and transition the ticket to the team's review status (unless `tracker.reviewState` is
+`false`: then report the skip). The story isn't done until the tracker reflects it.
 
 ## 8. Track follow-ups (offer — never force)
 If the story left **loose ends** (out-of-scope notes in the PR, deferred `pr-review`/`fix-pr`
@@ -94,8 +131,9 @@ linked to this story. Approval-gated — present the list, create nothing until 
 user may edit or skip. No genuine loose ends → say so and skip. Never fabricate follow-ups.
 
 ## Reporting
-At every step, state plainly what passed, what failed (with output), and what was skipped.
-Never report a gate as passed without having run it.
+At every step, state plainly what passed, what failed (reported per `instructions/verbosity.md`), and what was skipped.
+Never report a gate as passed without having run it. Write the final report at the run's level
+(`instructions/verbosity.md`).
 
 ## How work is triggered — no fabricated automation
 You work a story **interactively, in this session** — that is the only trigger the kit provides.
