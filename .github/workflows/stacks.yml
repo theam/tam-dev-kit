@@ -128,3 +128,47 @@ jobs:
 
       - name: Enforce the kit's coverage bar (default ≥ 95% per file)
         run: node ../../scripts/check-clover.mjs coverage.xml 95
+
+  drupal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: samples/drupal
+    # The two current majors: Composer takes the newest one the PHP version allows,
+    # which is Drupal 11.5 on PHP 8.3 and Drupal 12 on PHP 8.5.
+    # The sample requires drupal/core, not drupal/core-recommended: with its pins, a
+    # security advisory on one dependency is enough to stop a fresh install.
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, pdo_sqlite
+          coverage: pcov
+
+      # The steps below run the Drupal profile's own commands
+      # (instructions/stacks/drupal.md) — same manual coupling as the php job:
+      # these are copies, so a profile edit must update them (and vice versa).
+      # Kernel tests use the SQLite database in memory that phpunit.xml.dist sets,
+      # so the job needs no database service.
+      - name: Install (profile command)
+        run: composer install --no-interaction --no-progress
+
+      - name: Lint (profile command)
+        run: vendor/bin/phpcs
+
+      - name: Static analysis (profile command)
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Unit and kernel tests with coverage (profile command, PCOV driver)
+        run: vendor/bin/phpunit --coverage-clover coverage.xml
+
+      - name: Enforce the kit's coverage bar (default ≥ 95% per file)
+        run: node ../../scripts/check-clover.mjs coverage.xml 95

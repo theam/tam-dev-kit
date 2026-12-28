@@ -30,3 +30,18 @@ samples/wordpress/wordpress/
 samples/wordpress/composer.lock
 samples/wordpress/coverage.xml
 samples/wordpress/.phpunit.result.cache
+
+# Drupal stack sample (samples/drupal) — Drupal core, its scaffold files, deps and reports are
+# produced by the Stacks CI job; the lock is deliberately uncommitted, as for the PHP sample.
+# Under web/, only the custom module is ours.
+samples/drupal/vendor/
+samples/drupal/recipes/
+samples/drupal/web/*
+!samples/drupal/web/modules/
+samples/drupal/web/modules/*
+!samples/drupal/web/modules/custom/
+samples/drupal/.editorconfig
+samples/drupal/.gitattributes
+samples/drupal/.phpunit.cache/
+samples/drupal/composer.lock
+samples/drupal/coverage.xml

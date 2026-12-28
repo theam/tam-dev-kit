@@ -1,0 +1,19 @@
+dev_kit_sample.verdict:
+  path: '/dev-kit-sample/verdict'
+  defaults:
+    _controller: '\Drupal\dev_kit_sample\Controller\CoverageGateController::readVerdict'
+  methods: [GET]
+  requirements:
+    # Public on purpose: a verdict and the bar it is measured against are not private.
+    _access: 'TRUE'
+    _format: 'json'
+
+dev_kit_sample.bar:
+  path: '/dev-kit-sample/bar'
+  defaults:
+    _controller: '\Drupal\dev_kit_sample\Controller\CoverageGateController::storeBar'
+  methods: [POST]
+  requirements:
+    _permission: 'administer dev kit sample'
+    _csrf_request_header_token: 'TRUE'
+    _format: 'json'

@@ -44,7 +44,7 @@ Check the troubleshooting table in the [README](README.md#troubleshooting) first
 
 ## Adding or improving a stack profile
 
-The kit ships baseline "iteration zero" profiles for common stacks in [`instructions/stacks/`](instructions/stacks/) (node, angular, react, vue, python, dotnet, java, go, ruby, php, wordpress, rust). **The most useful contribution is a corrected or new profile from someone who works in that stack daily.**
+The kit ships baseline "iteration zero" profiles for common stacks in [`instructions/stacks/`](instructions/stacks/) (node, angular, react, vue, python, dotnet, java, go, ruby, php, wordpress, drupal, rust). **The most useful contribution is a corrected or new profile from someone who works in that stack daily.**
 
 1. Add or edit `instructions/stacks/<id>.md` following the format in [`instructions/stacks/README.md`](instructions/stacks/README.md): detection signals, commands (incl. test-with-coverage → report path + format), e2e framework, conventions and prerequisites.
 2. Add the detection signal to the table in `skills/dev-kit-setup/SKILL.md` if the stack is new.
