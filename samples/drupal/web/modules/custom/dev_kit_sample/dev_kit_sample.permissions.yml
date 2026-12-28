@@ -1,0 +1,4 @@
+administer dev kit sample:
+  title: 'Administer the Dev Kit Sample module'
+  description: 'Change the lowest coverage that passes.'
+  restrict access: true

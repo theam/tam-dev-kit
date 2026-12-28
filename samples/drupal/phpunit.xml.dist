@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A short version of web/core/phpunit.xml.dist, scoped to the project's own modules. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="web/core/tests/bootstrap.php"
+         cacheDirectory=".phpunit.cache"
+         colors="true"
+         beStrictAboutChangesToGlobalState="true"
+         beStrictAboutOutputDuringTests="true"
+         failOnPhpunitWarning="true"
+         failOnRisky="true"
+         failOnWarning="true">
+  <php>
+    <ini name="error_reporting" value="32767"/>
+    <ini name="memory_limit" value="-1"/>
+    <!-- Kernel tests need a database. SQLite in memory needs no server and leaves
+         nothing behind; the SIMPLETEST_DB environment variable wins over this. -->
+    <env name="SIMPLETEST_DB" value="sqlite://localhost/:memory:"/>
+  </php>
+  <extensions>
+    <bootstrap class="Drupal\TestTools\Extension\DeprecationBridge\DeprecationHandler"/>
+  </extensions>
+  <testsuites>
+    <testsuite name="unit">
+      <directory>web/modules/custom/*/tests/src/Unit</directory>
+    </testsuite>
+    <testsuite name="kernel">
+      <directory>web/modules/custom/*/tests/src/Kernel</directory>
+    </testsuite>
+  </testsuites>
+  <!-- Core's own configuration covers core and contrib too: list custom code only. -->
+  <source>
+    <include>
+      <directory>web/modules/custom</directory>
+    </include>
+    <exclude>
+      <directory>web/modules/custom/*/tests</directory>
+    </exclude>
+  </source>
+</phpunit>

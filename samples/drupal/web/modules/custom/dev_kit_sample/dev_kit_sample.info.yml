@@ -1,0 +1,5 @@
+name: 'Dev Kit Sample'
+type: module
+description: "Reports the kit's coverage verdict over two JSON routes. A test fixture, not a product."
+package: Testing
+core_version_requirement: ^11.5 || ^12

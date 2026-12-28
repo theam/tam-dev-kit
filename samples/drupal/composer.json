@@ -1,0 +1,41 @@
+{
+  "name": "theam/dev-kit-drupal-sample",
+  "description": "Minimal Drupal project with one custom module, exercising the kit's lint, unit, kernel and coverage gates in CI — the Drupal row of the stack matrix (#50).",
+  "type": "project",
+  "license": "Apache-2.0",
+  "require": {
+    "composer/installers": "^2.3",
+    "drupal/core": "~11.5.1 || ~12.0.1",
+    "drupal/core-composer-scaffold": "~11.5.1 || ~12.0.1"
+  },
+  "require-dev": {
+    "drupal/core-dev": "~11.5.1 || ~12.0.1"
+  },
+  "config": {
+    "allow-plugins": {
+      "composer/installers": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "drupal/core-composer-scaffold": true,
+      "php-http/discovery": true,
+      "phpstan/extension-installer": true,
+      "symfony/runtime": true,
+      "tbachert/spi": false
+    },
+    "preferred-install": {
+      "drupal/core": "source",
+      "*": "dist"
+    },
+    "sort-packages": true
+  },
+  "extra": {
+    "drupal-scaffold": {
+      "locations": {
+        "web-root": "web/"
+      }
+    },
+    "installer-paths": {
+      "web/core": ["type:drupal-core"],
+      "web/modules/contrib/{$name}": ["type:drupal-module"]
+    }
+  }
+}
