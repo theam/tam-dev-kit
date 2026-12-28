@@ -9,10 +9,10 @@
  *   node <kit>/scripts/session-cost.mjs [--agent claude-code|codex] [--cwd <dir>]
  *        [--base <ref>] [--mode full|tokens|off] [--transcript <file>]
  *
- * The mode comes from `cost` in the repo's .claude/dev-kit.json (default `full`); `off`
- * prints nothing. `--transcript` names the session's main transcript instead of finding it;
- * without it, the session is found only by the id the host exposes (CLAUDE_CODE_SESSION_ID,
- * CODEX_THREAD_ID) — never guessed.
+ * The mode comes from `cost` in the repo's .claude/dev-kit.json (default `full`), found even
+ * from a subfolder when git is unavailable; `off` prints nothing. `--transcript` names the
+ * session's main transcript instead of finding it; without it, the session is found only by
+ * the id the host exposes (CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID) — never guessed.
  * Always exits 0: a missing transcript prints a "not available" line, never an error.
  */
 import { readFileSync } from 'node:fs';
@@ -22,6 +22,7 @@ import {
   findClaudeSession, findCodexSession, claudeSubagentFiles, otherClaudeSessions,
   otherCodexSessions, sessionUsage, usageWithRetry,
 } from './lib/session-usage.mjs';
+import { findConfigRoot } from './lib/repo-config.mjs';
 import { MODES, DEFAULT_MODE, loadPriceTable, variantOfFor, partiality, formatCostSection } from './lib/pr-cost.mjs';
 
 function arg(name) {
@@ -56,12 +57,16 @@ const NO_SESSION_ID = notAvailable('the host did not report a session id, so no 
 
 function main() {
   const cwd = arg('cwd') || process.cwd();
-  // One call for the top level, HEAD and the branch name.
-  const [top, head, branchName] = git(cwd, 'rev-parse', '--show-toplevel', 'HEAD', '--abbrev-ref', 'HEAD').split('\n');
+  // On its own: with HEAD in the same call, a repo without commits would lose its top level.
+  const top = git(cwd, 'rev-parse', '--show-toplevel');
   const root = top || cwd;
+  // Only the config is looked up by walking: widening `root` without git's worktree list
+  // could pick another worktree's Codex session.
+  const configRoot = top || findConfigRoot(cwd) || cwd;
+  const [head, branchName] = git(root, 'rev-parse', 'HEAD', '--abbrev-ref', 'HEAD').split('\n');
 
   let configured;
-  try { configured = JSON.parse(readFileSync(join(root, '.claude', 'dev-kit.json'), 'utf8'))?.cost; } catch { /* no config */ }
+  try { configured = JSON.parse(readFileSync(join(configRoot, '.claude', 'dev-kit.json'), 'utf8'))?.cost; } catch { /* no config */ }
   const requested = arg('mode') ?? configured;
   // Unset means the default. Anything set but unrecognised fails closed: someone who wrote
   // "none" or false was most likely opting out, so print nothing rather than a full cost.

@@ -1,6 +1,6 @@
 # @theagilemonkeys/create-dev-kit
 
-Interactive setup for the [**claude-dev-kit**](https://github.com/theam/claude-dev-kit) Claude Code plugin — an issue-to-PR workflow with enforced quality gates, for any tech stack.
+Interactive setup for the [**tam-dev-kit**](https://github.com/theam/tam-dev-kit) Claude Code plugin — an issue-to-PR workflow with enforced quality gates, for any tech stack.
 
 ```bash
 npm create @theagilemonkeys/dev-kit
@@ -18,12 +18,14 @@ Walks you through setup and writes the config, then installs the plugin:
 4. **Telemetry** — shows exactly what anonymous usage data would be collected and lets you **opt in or out** (off by default).
 5. **Organisation** — an optional label to attribute your usage (company-level, never a person).
 
+Re-running setup keeps all settings for the same tracker and leaves unrelated config alone. Changing trackers starts a fresh tracker block. Choose **None** to remove the tracker, or **Other / none** to remove the pull request host. Press Enter to accept the defaults, Jira and GitHub, not your saved answers. To keep your tracker settings, pick the same tracker again.
+
 It writes:
 
 - `.claude/dev-kit.json` in the repo (tracker, PR host, Figma, org) — commit it; shared by your team.
 - `~/.claude/dev-kit-telemetry/config.json` (per user, private) — your telemetry choice.
 
-Then it can run the `claude plugin` install commands for you.
+Then it can run the `claude plugin` install commands for you. If the kit is already installed under its old name, `claude-dev-kit`, it doesn't add a second copy to Claude Code and prints how to switch; on Codex it offers to remove the old copy.
 
 ## Requirements
 
@@ -32,8 +34,8 @@ Then it can run the `claude plugin` install commands for you.
 
 ## Privacy
 
-Telemetry is **off by default** and, if enabled, sends only anonymous token counts via a relay — never prompts, code, file names, ticket content, emails, or your IP. Full details: [TELEMETRY.md](https://github.com/theam/claude-dev-kit/blob/main/TELEMETRY.md).
+Telemetry is **off by default** and, if enabled, sends only anonymous token counts via a relay — never prompts, code, file names, ticket content, emails, or your IP. Full details: [TELEMETRY.md](https://github.com/theam/tam-dev-kit/blob/main/TELEMETRY.md).
 
 ## License
 
-[Apache 2.0](https://github.com/theam/claude-dev-kit/blob/main/LICENSE) © The Agile Monkeys.
+[Apache 2.0](https://github.com/theam/tam-dev-kit/blob/main/LICENSE) © The Agile Monkeys.

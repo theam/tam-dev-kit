@@ -44,7 +44,9 @@ if ! gh auth status >/dev/null 2>&1; then
     || { echo "gh is not authenticated — run 'gh auth login'" >&2; exit 1; }
 fi
 
-read -r OWNER REPO <<<"$(gh repo view --json owner,name -q '.owner.login + " " + .name')" || exit 1
+# `gh api` follows GH_REPO, as fix-pr's own calls do; `gh repo view` ignores it.
+repo="$(gh api 'repos/{owner}/{repo}' -q '.owner.login + " " + .name')" || repo=""
+read -r OWNER REPO <<<"$repo"
 [ -n "${OWNER:-}" ] && [ -n "${REPO:-}" ] || { echo "could not resolve owner/repo" >&2; exit 1; }
 
 SCHEDULE="${WATCH_SCHEDULE:-1,2,4,6,8,10}"
@@ -70,8 +72,10 @@ feedback() {
 }
 
 completion_signal() {
-  gh api "repos/$OWNER/$REPO/issues/$PR/reactions" --paginate -q ".[] | select(.content==\"+1\") | select(.created_at > \"$SINCE\") | select($is_bot) | \"👍 by \" + .user.login" 2>/dev/null
-  gh api "repos/$OWNER/$REPO/pulls/$PR/reviews" --paginate -q ".[] | select(.state==\"APPROVED\") | select(.submitted_at > \"$SINCE\") | select($is_bot) | \"approving review by \" + .user.login" 2>/dev/null
+  local up ok
+  up="$(gh api "repos/$OWNER/$REPO/issues/$PR/reactions" --paginate -q ".[] | select(.content==\"+1\") | select(.created_at > \"$SINCE\") | select($is_bot) | \"👍 by \" + .user.login" 2>/dev/null)" || return 1
+  ok="$(gh api "repos/$OWNER/$REPO/pulls/$PR/reviews" --paginate -q ".[] | select(.state==\"APPROVED\") | select(.submitted_at > \"$SINCE\") | select($is_bot) | \"approving review by \" + .user.login" 2>/dev/null)" || return 1
+  printf '%s\n%s\n' "$up" "$ok" | awk 'NF'
 }
 
 new_since() { awk -F'\t' 'NR==FNR{seen[$1"\t"$2]=1;next} NF && !seen[$1"\t"$2]' <(printf '%s\n' "$1") <(printf '%s\n' "$2"); }
@@ -101,7 +105,11 @@ for cp in "${checkpoints[@]}"; do
     printf '%s\n' "$new"
     exit 10
   fi
-  if [ -n "$(completion_signal)" ]; then completion_signal >&2; exit 20; fi
+  if signal="$(completion_signal)"; then
+    if [ -n "$signal" ]; then printf '%s\n' "$signal" >&2; exit 20; fi
+  else
+    printf 'Completion signal could not be read at t+%sm.\n' "$cp" >&2
+  fi
   printf 'Quiet at t+%sm.\n' "$cp" >&2
 done
 
