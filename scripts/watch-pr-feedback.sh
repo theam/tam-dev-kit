@@ -57,7 +57,12 @@ SINCE="${SINCE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 is_bot='.user.type == "Bot" or (.user.login | endswith("[bot]"))'
 [ -n "${BOT_LOGINS:-}" ] && is_bot="$is_bot or (.user.login | test(\"^($BOT_LOGINS)\$\"; \"i\"))"
 
-if [ -z "${EXCLUDE_AUTHORS+set}" ]; then EXCLUDE_AUTHORS="$(gh api user -q .login 2>/dev/null)"; fi
+# An error body here would break the jq filter; no login would bring the account's own replies back as feedback.
+if [ -z "${EXCLUDE_AUTHORS+set}" ]; then
+  EXCLUDE_AUTHORS="$(gh api user -q .login 2>/dev/null)" && [ -n "$EXCLUDE_AUTHORS" ] || {
+    echo "could not read the account's login — set EXCLUDE_AUTHORS to the login that posts your replies" >&2; exit 1
+  }
+fi
 skip=""
 [ -n "$EXCLUDE_AUTHORS" ] && skip="select((.user.login | test(\"^($EXCLUDE_AUTHORS)\$\"; \"i\")) | not) |"
 
